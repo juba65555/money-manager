@@ -118,4 +118,22 @@ flutter build apk --release
 ```
 ملف الـ APK الناتج: `build/app/outputs/flutter-apk/app-release.apk`
 
-ملحوظة: Flutter غير مثبّت على هذا الجهاز، لذلك لم يتم تشغيل `flutter run` أو بناء APK هنا — الكود كامل وجاهز للتشغيل والبناء على جهاز فيه Flutter SDK.
+## GitHub + بناء APK تلقائياً
+المشروع جاهز للرفع على GitHub، وفيه ملف `.github/workflows/build-apk.yml` يبني
+APK تلقائياً عند كل push على فرع main (Flutter 3.24.5 + Java 17) ويرفعه كـ Artifact
+باسم `money-manager-apk`. بعد الرفع، من صفحة Actions في المستودع، حمّل الـ APK من
+قسم Artifacts في آخر تشغيل ناجح.
+
+```bash
+git remote add origin https://github.com/juba65555/money-manager.git
+git push -u origin main
+```
+
+## حالة التحضير (2026-12-08)
+- `flutter analyze`: نظيف، بدون أي مشاكل — يشمل كود العملات (136 عملة) والملفات الشخصية
+- `flutter test`: 4 اختبارات للعملات ناجحة
+- البناء المحلي للـ APK على هذه الآلة الافتراضية **لم ينجح**: تواصل Gradle daemon
+  مع نفسه يفشل على هذه الآلة تحديداً (Could not receive a message from the daemon،
+  ونفس الفشل مع Gradle 8.3 و 8.5 وحتى مع أمر `gradle help` فارغ)، رغم أن Flutter
+  و Android SDK و JDK 17 مثبّتة هنا. لذلك الاعتماد على GitHub Actions للبناء.
+- ملحوظة: اسم التطبيق في النظام «مدير أموالي» (Android و iOS).
