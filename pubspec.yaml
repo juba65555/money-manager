@@ -1,0 +1,44 @@
+name: money_manager
+description: تطبيق إدارة المصاريف والميزانية - عربي بالكامل، يعمل دون إنترنت، مجاني 100%
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.4.0
+  flutter: '>=3.22.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # إدارة الحالة
+  provider: ^6.1.2
+
+  # قاعدة البيانات المحلية (Offline-First)
+  sqflite: ^2.3.3+1
+  path: ^1.9.0
+
+  # الرسوم البيانية (للخطوة 7 - التقارير)
+  fl_chart: ^0.68.0
+
+  # تنسيق الأرقام والتواريخ بالعربية
+  intl: ^0.19.0
+
+  # حفظ الإعدادات (العملة)
+  shared_preferences: ^2.2.2
+
+  # التصدير CSV / Excel (للخطوة 8)
+  csv: ^6.0.0
+  excel: ^4.0.6
+  path_provider: ^2.1.2
+  share_plus: ^10.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
