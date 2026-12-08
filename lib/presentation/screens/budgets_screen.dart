@@ -27,6 +27,14 @@ class BudgetsScreen extends StatelessWidget {
   Future<void> _showBudgetDialog(BuildContext context) async {
     final categories =
         context.read<CategoriesProvider>().expenseCategoryNames();
+    // قبل الإصلاح كان categories.first يرمي استثناءً ويسقط التطبيق
+    // لو لم توجد تصنيفات مصروف بعد
+    if (categories.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أضف تصنيف مصروف أولاً من شاشة التصنيفات')),
+      );
+      return;
+    }
     String category = categories.first;
     final amountController = TextEditingController();
 

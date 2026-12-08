@@ -109,12 +109,14 @@ class TransactionsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// تعديل: تحديث قاعدة البيانات ثم القائمة
+  /// تعديل: تحديث قاعدة البيانات ثم القائمة (مع إعادة الترتيب حسب التاريخ
+    /// لأن التعديل قد يغيّر تاريخ المعاملة — قبل الإصلاح كان الترتيب يفسد)
   Future<void> updateTransaction(AppTransaction updated) async {
     await _db.updateTransaction(updated);
     final index = _transactions.indexWhere((t) => t.id == updated.id);
     if (index != -1) {
       _transactions[index] = updated;
+      _transactions.sort((a, b) => b.date.compareTo(a.date));
       notifyListeners();
     }
   }

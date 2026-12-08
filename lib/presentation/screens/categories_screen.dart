@@ -98,7 +98,7 @@ class CategoriesScreen extends StatelessWidget {
     if (existing == null) {
       await provider.addCategory(
         Category(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
           name: name,
           type: type,
           icon: icon,

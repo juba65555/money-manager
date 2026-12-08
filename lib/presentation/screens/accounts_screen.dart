@@ -22,8 +22,13 @@ class AccountsScreen extends StatelessWidget {
     Account? existing,
   }) async {
     final nameController = TextEditingController(text: existing?.name ?? '');
+    // بلا فقدان للكسور: قبل الإصلاح كان toStringAsFixed(0) يضيّعها عند التعديل
     final balanceController = TextEditingController(
-      text: existing?.initialBalance.toStringAsFixed(0) ?? '0',
+      text: existing == null
+          ? '0'
+          : (existing.initialBalance % 1 == 0
+              ? existing.initialBalance.toStringAsFixed(0)
+              : existing.initialBalance.toString()),
     );
     String type = existing?.type ?? 'cash';
 
@@ -79,7 +84,7 @@ class AccountsScreen extends StatelessWidget {
     if (existing == null) {
       await provider.addAccount(
         Account(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
           name: name,
           type: type,
           initialBalance: balance,

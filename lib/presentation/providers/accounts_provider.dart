@@ -29,6 +29,8 @@ class AccountsProvider extends ChangeNotifier {
   List<String> get accountNames => _accounts.map((a) => a.name).toList();
 
   /// الرصيد الحالي لحساب معين من قائمة المعاملات
+  /// دخل يضيف، مصروف يخصم، تحويل يخصم من حساب المصدر ويضيف لحساب الوجهة.
+  /// (قبل الإصلاح كان التحويل يُتجاهل تماماً فلا يتحرك المال بين الحسابات)
   double currentBalance(String accountName, List<AppTransaction> transactions) {
     final account = _accounts.firstWhere(
       (a) => a.name == accountName,
@@ -36,9 +38,14 @@ class AccountsProvider extends ChangeNotifier {
     );
     double balance = account.initialBalance;
     for (final t in transactions) {
-      if (t.account != accountName) continue;
-      if (t.isIncome) balance += t.amount;
-      if (t.isExpense) balance -= t.amount;
+      if (t.isIncome && t.account == accountName) {
+        balance += t.amount;
+      } else if (t.isExpense && t.account == accountName) {
+        balance -= t.amount;
+      } else if (t.isTransfer) {
+        if (t.account == accountName) balance -= t.amount;
+        if (t.toAccount == accountName) balance += t.amount;
+      }
     }
     return balance;
   }

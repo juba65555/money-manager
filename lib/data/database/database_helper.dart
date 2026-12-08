@@ -13,7 +13,7 @@ class DatabaseHelper {
   DatabaseHelper._();
   static final DatabaseHelper instance = DatabaseHelper._();
 
-  static const int _dbVersion = 2;
+  static const int _dbVersion = 3;
 
   static const String tableTransactions = 'transactions';
   static const String tableAccounts = 'accounts';
@@ -62,7 +62,9 @@ class DatabaseHelper {
     );
   }
 
-  // ترقية قاعدة بيانات موجودة من الإصدار 1 إلى 2: إضافة جدول الميزانيات
+  // ترقية قاعدة بيانات موجودة:
+  // v1 -> v2: إضافة جدول الميزانيات
+  // v2 -> v3: إضافة عمود حساب الوجهة للتحويلات
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await db.execute('''
@@ -74,6 +76,17 @@ class DatabaseHelper {
         )
       ''');
     }
+    if (oldVersion < 3) {
+      // ALTER TABLE يفشل لو العمود موجود أصلاً (ترقية جزئية سابقة)،
+      // فنتجاهل الخطأ في هذه الحالة فقط.
+      try {
+        await db.execute(
+          'ALTER TABLE $tableTransactions ADD COLUMN to_account TEXT',
+        );
+      } catch (_) {
+        // العمود موجود بالفعل — لا شيء نفعله
+      }
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -84,6 +97,7 @@ class DatabaseHelper {
         title TEXT NOT NULL,
         category TEXT NOT NULL,
         account TEXT NOT NULL,
+        to_account TEXT,
         amount REAL NOT NULL,
         type TEXT NOT NULL,
         date INTEGER NOT NULL

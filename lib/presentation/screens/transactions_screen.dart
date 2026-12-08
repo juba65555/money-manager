@@ -99,26 +99,40 @@ class TransactionsScreen extends StatelessWidget {
                   },
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: t.isIncome
-                          ? AppTheme.incomeGreen.withOpacity(0.15)
-                          : AppTheme.expenseRed.withOpacity(0.15),
+                      backgroundColor: t.isTransfer
+                          ? AppTheme.primaryBlue.withOpacity(0.15)
+                          : t.isIncome
+                              ? AppTheme.incomeGreen.withOpacity(0.15)
+                              : AppTheme.expenseRed.withOpacity(0.15),
                       child: Icon(
-                        t.isIncome ? Icons.arrow_downward : Icons.arrow_upward,
-                        color: t.isIncome
-                            ? AppTheme.incomeGreen
-                            : AppTheme.expenseRed,
+                        t.isTransfer
+                            ? Icons.swap_horiz
+                            : t.isIncome
+                                ? Icons.arrow_downward
+                                : Icons.arrow_upward,
+                        color: t.isTransfer
+                            ? AppTheme.primaryBlue
+                            : t.isIncome
+                                ? AppTheme.incomeGreen
+                                : AppTheme.expenseRed,
                       ),
                     ),
                     title: Text(t.title),
                     subtitle: Text(
-                      '${t.category} • ${t.account} • ${DateFormat('d/M/yyyy', 'ar').format(t.date)}',
+                      t.isTransfer && t.toAccount != null
+                          ? '${t.category} • ${t.account} ← ${t.toAccount} • ${DateFormat('d/M/yyyy', 'ar').format(t.date)}'
+                          : '${t.category} • ${t.account} • ${DateFormat('d/M/yyyy', 'ar').format(t.date)}',
                     ),
                     trailing: Text(
-                      '${t.isIncome ? '+' : '-'} ${_format(t.amount, currencySymbol)}',
+                      t.isTransfer
+                          ? _format(t.amount, currencySymbol)
+                          : '${t.isIncome ? '+' : '-'} ${_format(t.amount, currencySymbol)}',
                       style: TextStyle(
-                        color: t.isIncome
-                            ? AppTheme.incomeGreen
-                            : AppTheme.expenseRed,
+                        color: t.isTransfer
+                            ? AppTheme.primaryBlue
+                            : t.isIncome
+                                ? AppTheme.incomeGreen
+                                : AppTheme.expenseRed,
                         fontWeight: FontWeight.bold,
                       ),
                     ),

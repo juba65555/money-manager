@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../providers/accounts_provider.dart';
 import '../providers/budgets_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/transactions_provider.dart';
@@ -25,6 +26,15 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<TransactionsProvider>();
     final currencySymbol = context.watch<SettingsProvider>().currencySymbol;
+    // الرصيد الحقيقي = مجموع أرصدة كل الحسابات (افتتاحي + دخل - مصروف).
+    // قبل الإصلاح كان الرقم الرئيسي هو صافي الفترة فقط (دخل الفترة - مصروفها)،
+    // فيظهر «الرصيد» صفراً في شهر بلا معاملات رغم وجود مال في الحسابات.
+    final accountsProvider = context.watch<AccountsProvider>();
+    final totalBalance = accountsProvider.accounts.fold<double>(
+      0,
+      (sum, a) =>
+          sum + accountsProvider.currentBalance(a.name, provider.transactions),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -85,25 +95,32 @@ class DashboardScreen extends StatelessWidget {
             ),
             child: Column(
               children: [
-                Text(
-                  'الرصيد — ${provider.periodLabel}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 16),
+                const Text(
+                  'الرصيد الكلي',
+                  style: TextStyle(color: Colors.white70, fontSize: 16),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  _format(provider.filteredBalance, currencySymbol),
+                  _format(totalBalance, currencySymbol),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  'صافي ${provider.periodLabel}: '
+                  '${provider.filteredBalance >= 0 ? '+' : '-'} '
+                  '${_format(provider.filteredBalance.abs(), currencySymbol)}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
                 const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _summaryItem('الدخل', provider.filteredIncome, AppTheme.incomeGreen, currencySymbol),
-                    _summaryItem('المصروفات', provider.filteredExpense, AppTheme.expenseRed, currencySymbol),
+                    _summaryItem('الدخل', provider.filteredIncome, currencySymbol),
+                    _summaryItem('المصروفات', provider.filteredExpense, currencySymbol),
                   ],
                 ),
               ],
@@ -142,26 +159,42 @@ class DashboardScreen extends StatelessWidget {
                 final t = provider.filteredTransactions[index];
                 return ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: t.isIncome
-                        ? AppTheme.incomeGreen.withOpacity(0.15)
-                        : AppTheme.expenseRed.withOpacity(0.15),
+                    backgroundColor: t.isTransfer
+                        ? AppTheme.primaryBlue.withOpacity(0.15)
+                        : t.isIncome
+                            ? AppTheme.incomeGreen.withOpacity(0.15)
+                            : AppTheme.expenseRed.withOpacity(0.15),
                     child: Icon(
-                      t.isIncome ? Icons.arrow_downward : Icons.arrow_upward,
-                      color: t.isIncome
-                          ? AppTheme.incomeGreen
-                          : AppTheme.expenseRed,
+                      t.isTransfer
+                          ? Icons.swap_horiz
+                          : t.isIncome
+                              ? Icons.arrow_downward
+                              : Icons.arrow_upward,
+                      color: t.isTransfer
+                          ? AppTheme.primaryBlue
+                          : t.isIncome
+                              ? AppTheme.incomeGreen
+                              : AppTheme.expenseRed,
                     ),
                   ),
                   title: Text(t.title),
                   subtitle: Text(
-                    '${t.category} • ${t.account} • ${DateFormat('d/M/yyyy', 'ar').format(t.date)}',
+                    t.isTransfer && t.toAccount != null
+                        ? '${t.category} • ${t.account} ← ${t.toAccount} • ${DateFormat('d/M/yyyy', 'ar').format(t.date)}'
+                        : '${t.category} • ${t.account} • ${DateFormat('d/M/yyyy', 'ar').format(t.date)}',
                   ),
                   trailing: Text(
-                    '${t.isIncome ? '+' : '-'} ${_format(t.amount, currencySymbol)}',
+                    // التحويل ليس دخلاً ولا مصروفاً: بلا إشارة +/− وبلا لون أحمر
+                    // (قبل الإصلاح كان يظهر بإشارة «-» وأحمر كأنه مصروف)
+                    t.isTransfer
+                        ? _format(t.amount, currencySymbol)
+                        : '${t.isIncome ? '+' : '-'} ${_format(t.amount, currencySymbol)}',
                     style: TextStyle(
-                      color: t.isIncome
-                          ? AppTheme.incomeGreen
-                          : AppTheme.expenseRed,
+                      color: t.isTransfer
+                          ? AppTheme.primaryBlue
+                          : t.isIncome
+                              ? AppTheme.incomeGreen
+                              : AppTheme.expenseRed,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -177,7 +210,7 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _summaryItem(String label, double amount, Color color, String symbol) {
+  Widget _summaryItem(String label, double amount, String symbol) {
     return Column(
       children: [
         Text(label, style: const TextStyle(color: Colors.white70)),

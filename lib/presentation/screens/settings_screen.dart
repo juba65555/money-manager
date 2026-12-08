@@ -128,10 +128,45 @@ class SettingsScreen extends StatelessWidget {
               }
             },
           ),
-          const ListTile(
-            leading: Icon(Icons.dark_mode),
-            title: Text('الوضع الليلي'),
-            subtitle: Text('يتبع إعدادات الهاتف حالياً — خيار يدوي في خطوة لاحقة'),
+          // ===== الوضع الليلي — اختيار يدوي فعلي (نهاري/ليلي/حسب الهاتف) =====
+          // قبل الإصلاح كان سطراً بلا عمل والوضع يتبع الهاتف دائماً
+          ListTile(
+            leading: const Icon(Icons.dark_mode),
+            title: const Text('المظهر'),
+            subtitle: Text(
+              switch (context.watch<SettingsProvider>().themeMode) {
+                ThemeMode.light => 'نهاري',
+                ThemeMode.dark => 'ليلي',
+                ThemeMode.system => 'حسب إعدادات الهاتف',
+              },
+            ),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () async {
+              final settings = context.read<SettingsProvider>();
+              final chosen = await showDialog<ThemeMode>(
+                context: context,
+                builder: (ctx) => SimpleDialog(
+                  title: const Text('اختر المظهر'),
+                  children: [
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(ctx, ThemeMode.system),
+                      child: const Text('حسب إعدادات الهاتف'),
+                    ),
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(ctx, ThemeMode.light),
+                      child: const Text('نهاري'),
+                    ),
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(ctx, ThemeMode.dark),
+                      child: const Text('ليلي'),
+                    ),
+                  ],
+                ),
+              );
+              if (chosen != null) {
+                await settings.setThemeMode(chosen);
+              }
+            },
           ),
           ListTile(
             leading: const Icon(Icons.file_download),

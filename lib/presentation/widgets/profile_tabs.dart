@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/models/profile.dart';
 import '../providers/accounts_provider.dart';
 import '../providers/budgets_provider.dart';
 import '../providers/categories_provider.dart';
@@ -54,6 +55,47 @@ class ProfileTabs extends StatelessWidget {
     ]);
   }
 
+  /// حذف تبويب شخص (ضغطة مطوّلة على التبويب) — قبل الإصلاح كان
+  /// deleteProfile موجوداً في المزوّد بلا أي واجهة تستدعيه
+  Future<void> _deleteProfile(BuildContext context, AppProfile p) async {
+    final profiles = context.read<ProfilesProvider>();
+    if (profiles.profiles.length <= 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لا يمكن حذف التبويب الوحيد المتبقي')),
+      );
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف التبويب'),
+        content: Text(
+          'سيتم حذف تبويب "${p.name}" وكل بياناته (حساباته ومعاملاته وميزانيته) نهائياً. هل أنت متأكد؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('حذف', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await profiles.deleteProfile(p.id);
+    if (!context.mounted) return;
+    // بعد الحذف (خصوصاً لو كان التبويب الحالي) أعد تحميل بيانات التبويب الحالي
+    await Future.wait([
+      context.read<TransactionsProvider>().loadTransactions(),
+      context.read<AccountsProvider>().loadAccounts(),
+      context.read<CategoriesProvider>().loadCategories(),
+      context.read<BudgetsProvider>().loadBudgets(),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final profilesProvider = context.watch<ProfilesProvider>();
@@ -68,10 +110,13 @@ class ProfileTabs extends StatelessWidget {
               final selected = p.id == profilesProvider.currentId;
               return Padding(
                 padding: const EdgeInsets.only(left: 8),
-                child: ChoiceChip(
-                  label: Text(p.name),
-                  selected: selected,
-                  onSelected: (_) => _switchTo(context, p.id),
+                child: GestureDetector(
+                  onLongPress: () => _deleteProfile(context, p),
+                  child: ChoiceChip(
+                    label: Text(p.name),
+                    selected: selected,
+                    onSelected: (_) => _switchTo(context, p.id),
+                  ),
                 ),
               );
             }),

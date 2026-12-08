@@ -37,7 +37,10 @@ class ExportService {
         DateFormat('yyyy-MM-dd').format(t.date),
         t.title,
         t.category,
-        t.account,
+        // التحويل: نبيّن حساب المصدر والوجهة معاً
+        t.isTransfer && t.toAccount != null
+            ? '${t.account} ← ${t.toAccount}'
+            : t.account,
         _typeLabel(t.type),
         t.amount,
       ]);
@@ -57,9 +60,21 @@ class ExportService {
   /// تصدير Excel (.xlsx)
   static Future<void> exportExcel(List<AppTransaction> transactions) async {
     final excel = Excel.createExcel();
+    // createExcel ينشئ ورقة فارغة باسم Sheet1؛ نحذفها حتى لا يبقى
+    // في الملف ورقة فارغة بجانب ورقة المعاملات
+    excel.delete('Sheet1');
     final sheet = excel['المعاملات'];
-    for (final row in _rows(transactions)) {
-      sheet.appendRow(row.map((c) => TextCellValue(c.toString())).toList());
+    final rows = _rows(transactions);
+    for (var r = 0; r < rows.length; r++) {
+      sheet.appendRow(
+        rows[r].asMap().entries.map((e) {
+          // المبلغ رقم حقيقي في Excel (قبل الإصلاح كان نصاً لا يُجمع)
+          if (r > 0 && e.key == 5) {
+            return DoubleCellValue((e.value as num).toDouble());
+          }
+          return TextCellValue(e.value.toString());
+        }).toList(),
+      );
     }
     final bytes = excel.encode();
     if (bytes == null) throw Exception('تعذر إنشاء ملف Excel');

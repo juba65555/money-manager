@@ -14,7 +14,8 @@ class AppTheme {
       seedColor: primaryBlue,
       brightness: Brightness.light,
     ),
-    fontFamily: 'Cairo', // يضاف ملف الخط لاحقاً في pubspec إن أردت خطاً عربياً مخصصاً
+    // لا نحدد fontFamily هنا: خط Cairo غير مضمّن في pubspec،
+    // فكان الاسم بلا أثر ويُربك من يقرأ الكود. الخط الافتراضي يعرض العربية سليماً.
   );
 
   static final ThemeData dark = ThemeData(
@@ -24,6 +25,5 @@ class AppTheme {
       seedColor: primaryBlue,
       brightness: Brightness.dark,
     ),
-    fontFamily: 'Cairo',
   );
 }
